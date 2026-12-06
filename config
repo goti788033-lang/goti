@@ -1,12 +1,3 @@
-[core]
-	repositoryformatversion = 0
-	filemode = true
-	bare = false
-	logallrefupdates = true
-[remote "origin"]
-	url = git@github.com:Pias009/ksa_drive.git
-	fetch = +refs/heads/*:refs/remotes/origin/*
 [branch "main"]
-	remote = origin
-	merge = refs/heads/main
-	vscode-merge-base = origin/main
+	gk-last-accessed = 2026-11-21T13:29:17.899Z
+	gk-last-modified = 2026-11-18T09:17:44.061Z
