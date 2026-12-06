@@ -1,0 +1,543 @@
+// goti: ride-sharing data model
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// MongoDB Atlas (Prisma 6: Prisma 7 has no MongoDB connector). Schema changes: `npx prisma db push`.
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PASSENGER
+  DRIVER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  BANNED
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum Verification {
+  DRAFT
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum Availability {
+  OFFLINE
+  ONLINE
+  ON_TRIP
+}
+
+enum DocType {
+  PHOTO
+  NID_FRONT
+  NID_BACK
+  LICENSE_FRONT
+  LICENSE_BACK
+  REGISTRATION
+  CAR_FRONT
+  CAR_SIDE
+  CAR_INTERIOR
+  INSURANCE
+}
+
+enum DocStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum PlaceStatus {
+  APPROVED
+  PENDING
+}
+
+enum RideStatus {
+  OPEN // booked, waiting for admin to assign a driver
+  ASSIGNED // admin assigned a driver, waiting for the driver to accept
+  ACCEPTED
+  DRIVER_ARRIVED
+  STARTED
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+enum StopType {
+  PICKUP
+  STOP
+  DROPOFF
+}
+
+enum AssignmentStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+  EXPIRED
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+}
+
+model User {
+  id           String     @id @default(cuid()) @map("_id")
+  role         Role
+  name         String
+  email        String     @unique
+  phone        String? // unique when set (partial index, scripts/mongo-indexes.ts)
+  passwordHash String?
+  googleId     String? // unique when set (partial index, scripts/mongo-indexes.ts)
+  cityId       String?
+  city         City?      @relation(fields: [cityId], references: [id])
+  country      String? // ISO 3166 code (e.g. "SA", "BD"); the phone number uses this country's dial code
+  gender       Gender?
+  photo        String?
+  status       UserStatus @default(ACTIVE)
+  avgRating    Float      @default(0)
+  ratingCount  Int        @default(0)
+  createdAt    DateTime   @default(now())
+
+  driver           DriverProfile?
+  ridesAsPassenger Ride[]         @relation("PassengerRides")
+  ridesAsDriver    Ride[]         @relation("DriverRides")
+  assignments      Assignment[]   @relation("DriverAssignments")
+  assignmentsMade  Assignment[]   @relation("AdminAssignments")
+  notifications    Notification[]
+  savedPlaces      SavedPlace[]
+  ratingsGiven     Rating[]       @relation("RatingFrom")
+  ratingsReceived  Rating[]       @relation("RatingTo")
+  reportsMade      Report[]       @relation("ReportBy")
+  reportsAgainst   Report[]       @relation("ReportAgainst")
+  placesCreated    Place[]
+  auditLogs        AuditLog[]
+}
+
+model DriverProfile {
+  id              String       @id @default(cuid()) @map("_id")
+  userId          String       @unique
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  carMake         String?
+  carModel        String?
+  carYear         Int?
+  carColor        String?
+  plateNumber     String? // unique when set (partial index, scripts/mongo-indexes.ts)
+  categoryId      String?
+  category        CarCategory? @relation(fields: [categoryId], references: [id])
+  seats           Int          @default(4)
+  hasAC           Boolean      @default(true)
+  services        String       @default("[]") // JSON array of service keys
+  nationalId      String?
+  idType          String? // CITIZEN (Saudi National ID) | RESIDENT (Iqama)
+  birthDate       DateTime?
+  experienceYears Int?
+  languages       String       @default("[]") // JSON array of language names
+  licenseNo       String?
+  licenseExpiry   DateTime?
+  insuranceExpiry DateTime?
+  registrationNo  String?
+  verification    Verification @default(DRAFT)
+  rejectReason    String?
+  submittedAt     DateTime?
+  verifiedAt      DateTime?
+  availability    Availability @default(OFFLINE)
+  currentPlaceId  String?
+  currentPlace    Place?       @relation(fields: [currentPlaceId], references: [id])
+  lastSeenAt      DateTime?
+  acceptAnywhere  Boolean      @default(true)
+  earningsTotal   Float        @default(0)
+
+  documents DriverDocument[]
+  routes    DriverRoute[]
+}
+
+model DriverDocument {
+  id        String        @id @default(cuid()) @map("_id")
+  driverId  String
+  driver    DriverProfile @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  type      DocType
+  file      String
+  status    DocStatus     @default(PENDING)
+  note      String?
+  createdAt DateTime      @default(now())
+
+  @@unique([driverId, type])
+}
+
+model DriverRoute {
+  id        String             @id @default(cuid()) @map("_id")
+  driverId  String
+  driver    DriverProfile      @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  days      String             @default("[0,1,2,3,4,5,6]") // JSON array, 0 = Sunday
+  startTime String             @default("00:00")
+  endTime   String             @default("23:59")
+  active    Boolean            @default(true)
+  createdAt DateTime           @default(now())
+  points    DriverRoutePoint[]
+}
+
+model DriverRoutePoint {
+  id      String      @id @default(cuid()) @map("_id")
+  routeId String
+  route   DriverRoute @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  order   Int
+  placeId String
+  place   Place       @relation(fields: [placeId], references: [id])
+}
+
+model City {
+  id      String  @id @default(cuid()) @map("_id")
+  nameEn  String  @unique
+  nameAr  String
+  lat     Float
+  lng     Float
+  enabled Boolean @default(true)
+
+  places        Place[]
+  users         User[]
+  rides         Ride[]
+  fares         FareConfig[]
+  traffic       TrafficWindow[]
+  zones         ServiceZone[]
+  categoryFares CategoryFare[]
+}
+
+model CarCategory {
+  id         String  @id @default(cuid()) @map("_id")
+  key        String  @unique
+  name       String
+  minSeats   Int     @default(4)
+  multiplier Float   @default(1)
+  enabled    Boolean @default(true)
+  sort       Int     @default(0)
+
+  drivers DriverProfile[]
+  rides   Ride[]
+  fares   CategoryFare[]
+}
+
+model Service {
+  id      String  @id @default(cuid()) @map("_id")
+  key     String  @unique
+  label   String
+  enabled Boolean @default(true)
+}
+
+model Place {
+  id             String      @id @default(cuid()) @map("_id")
+  nameEn         String
+  nameAr         String?
+  normalizedName String
+  cityId         String
+  city           City        @relation(fields: [cityId], references: [id])
+  kind           String      @default("landmark") // district, landmark, airport, mall, hospital, university, custom
+  lat            Float
+  lng            Float
+  parentPlaceId  String?
+  status         PlaceStatus @default(APPROVED)
+  usageCount     Int         @default(0)
+  createdById    String?
+  createdBy      User?       @relation(fields: [createdById], references: [id])
+  createdAt      DateTime    @default(now())
+
+  stops       RideStop[]
+  savedBy     SavedPlace[]
+  routePoints DriverRoutePoint[]
+  driversHere DriverProfile[]
+  pickupRides Ride[]
+  extensions  RideExtension[]
+
+  @@unique([normalizedName, cityId])
+}
+
+model SavedPlace {
+  id      String @id @default(cuid()) @map("_id")
+  userId  String
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  placeId String
+  place   Place  @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  label   String
+
+  @@unique([userId, label])
+}
+
+model FareConfig {
+  id              String  @id @default(cuid()) @map("_id")
+  cityId          String? @unique // null row = global default
+  city            City?   @relation(fields: [cityId], references: [id])
+  base            Float   @default(10)
+  perKm           Float   @default(1.8)
+  perStop         Float   @default(5)
+  perBreakMin     Float   @default(0.5)
+  minFare         Float   @default(15)
+  minPct          Float   @default(10)
+  maxPct          Float   @default(30)
+  roadFactor      Float   @default(1.3)
+  avgSpeed        Float   @default(40)
+  vatOn           Boolean @default(true)
+  commissionPct   Float   @default(15)
+  highTrafficNow  Boolean @default(false)
+  highTrafficMult Float   @default(1.3)
+}
+
+/// Where a city is served: a circle (centre + radius). Bookings must start, stop and end inside
+/// an enabled zone of an enabled city.
+model ServiceZone {
+  id        String   @id @default(cuid()) @map("_id")
+  cityId    String
+  city      City     @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  name      String
+  lat       Float
+  lng       Float
+  radiusKm  Float    @default(25)
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([cityId])
+}
+
+/// In-city fare for one car type. cityId null = the default for every city without its own row.
+model CategoryFare {
+  id            String      @id @default(cuid()) @map("_id")
+  cityId        String?
+  city          City?       @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  categoryId    String
+  category      CarCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  minFare       Float       @default(15)
+  base          Float       @default(10)
+  perKm         Float       @default(1.8)
+  waitPerMin    Float       @default(0.5) // waiting at stops (breaks), SAR per minute
+  trafficPerMin Float       @default(0.5) // extra minutes caused by peak traffic, SAR per minute
+
+  @@index([cityId, categoryId])
+}
+
+/// City-to-city fare (one row). Distance bands: [{ "upToKm": 100, "perKm": 1.6 }, …, { "upToKm": null, "perKm": 1.1 }],
+/// charged progressively (the first 100 km at the first rate, the next km at the next rate…).
+model IntercityFare {
+  id         String @id @default(cuid()) @map("_id")
+  base       Float  @default(30)
+  minFare    Float  @default(100)
+  waitPerMin Float  @default(0.5)
+  tiers      String @default("[{\"upToKm\":100,\"perKm\":1.8},{\"upToKm\":300,\"perKm\":1.5},{\"upToKm\":null,\"perKm\":1.2}]")
+}
+
+model TrafficWindow {
+  id         String @id @default(cuid()) @map("_id")
+  cityId     String
+  city       City   @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  days       String @default("[0,1,2,3,4]")
+  start      String
+  end        String
+  multiplier Float  @default(1.2)
+  label      String @default("Peak hours")
+}
+
+model Ride {
+  id              String       @id @default(cuid()) @map("_id")
+  passengerId     String
+  passenger       User         @relation("PassengerRides", fields: [passengerId], references: [id])
+  driverId        String?
+  driver          User?        @relation("DriverRides", fields: [driverId], references: [id])
+  cityId          String
+  city            City         @relation(fields: [cityId], references: [id])
+  km              Float
+  minutes         Int
+  breakMinutes    Int          @default(0)
+  fareBreakdown   String       @default("{}") // JSON snapshot
+  recommendedFare Float
+  minFare         Float
+  maxFare         Float
+  offeredFare     Float
+  finalFare       Float?
+  vat             Float        @default(0)
+  commission      Float        @default(0)
+  seats           Int          @default(1)
+  categoryId      String?
+  category        CarCategory? @relation(fields: [categoryId], references: [id])
+  acRequired      Boolean      @default(false)
+  services        String       @default("[]")
+  womenOnly       Boolean      @default(false)
+  note            String?
+  tripType        String       @default("STANDARD") // STANDARD (book 1h+ ahead) | RIYADH_DISTRICT (district to district, 10min+)
+  scheduledAt     DateTime? // pickup time
+  status          RideStatus   @default(OPEN)
+  pickupPlaceId   String?
+  pickupPlace     Place?       @relation(fields: [pickupPlaceId], references: [id])
+  pickupNote      String?
+  pickupLat       Float?
+  pickupLng       Float?
+  dropLat         Float? // exact drop-off the passenger pinned (on the nearest road); null = the destination place
+  dropLng         Float?
+  dropNote        String? // road · landmark · area of the drop-off pin, for the chauffeur
+  arrivalMode     String? // FLIGHT | TRAIN | BUS | BOAT: passenger is arriving by this, pick them up there
+  arrivalRef      String? // flight / train / bus / ferry number, e.g. "SV 1022"
+  arrivalAt       DateTime? // scheduled arrival time
+  arrivalInfo     String? // terminal, gate, platform, luggage
+  code            String?
+  codeAttempts    Int          @default(0)
+  codeSentAt      DateTime?
+  cancelReason    String?
+  cancelledBy     String?
+  createdAt       DateTime     @default(now())
+  expiresAt       DateTime
+  assignedAt      DateTime?
+  acceptedAt      DateTime?
+  arrivedAt       DateTime?
+  startedAt       DateTime?
+  passengerDoneAt DateTime? // passenger tapped "Trip finished": overtime stops counting here
+  completedAt     DateTime?
+  cancelledAt     DateTime?
+
+  stops         RideStop[]
+  extensions    RideExtension[]
+  assignments   Assignment[]
+  ratings       Rating[]
+  reports       Report[]
+  notifications Notification[]
+
+  @@index([status, cityId])
+  @@index([passengerId, status])
+  @@index([driverId, status])
+  @@index([tripType, status])
+  @@index([status, expiresAt])
+}
+
+/// The passenger asks during the trip to extend it; the chauffeur accepts or declines. Accepted amounts are added
+/// to the fare when the trip ends. HOURS = hourly booking, STOP = extra stop before the drop-off, WAIT = extra waiting.
+model RideExtension {
+  id          String    @id @default(cuid()) @map("_id")
+  rideId      String
+  ride        Ride      @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  kind        String // HOURS | STOP | WAIT
+  hours       Int       @default(0)
+  minutes     Int       @default(0) // WAIT: extra waiting minutes; all kinds: minutes added to the trip
+  km          Float     @default(0) // STOP: extra distance
+  placeId     String?
+  place       Place?    @relation(fields: [placeId], references: [id])
+  amount      Float // SAR the passenger pays for it (same rates as the booking)
+  status      String    @default("PENDING") // PENDING | ACCEPTED | DECLINED | CANCELLED
+  createdAt   DateTime  @default(now())
+  respondedAt DateTime?
+
+  @@index([rideId, status])
+}
+
+model RideStop {
+  id           String   @id @default(cuid()) @map("_id")
+  rideId       String
+  ride         Ride     @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  order        Int
+  placeId      String
+  place        Place    @relation(fields: [placeId], references: [id])
+  type         StopType
+  breakMinutes Int      @default(0)
+
+  @@index([rideId])
+}
+
+/// Admin assigns a driver to a booking; the driver accepts or declines.
+model Assignment {
+  id          String           @id @default(cuid()) @map("_id")
+  rideId      String
+  ride        Ride             @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  driverId    String
+  driver      User             @relation("DriverAssignments", fields: [driverId], references: [id])
+  adminId     String
+  admin       User             @relation("AdminAssignments", fields: [adminId], references: [id])
+  status      AssignmentStatus @default(PENDING)
+  note        String?
+  matchType   String? // ROUTE | NEAR | CITY at the time of assignment
+  distanceKm  Float?
+  createdAt   DateTime         @default(now())
+  respondedAt DateTime?
+
+  @@index([driverId, status])
+  @@index([rideId])
+}
+
+model Rating {
+  id         String   @id @default(cuid()) @map("_id")
+  rideId     String
+  ride       Ride     @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  fromUserId String
+  fromUser   User     @relation("RatingFrom", fields: [fromUserId], references: [id])
+  toUserId   String
+  toUser     User     @relation("RatingTo", fields: [toUserId], references: [id])
+  stars      Int
+  comment    String?
+  createdAt  DateTime @default(now())
+
+  @@unique([rideId, fromUserId])
+}
+
+model Report {
+  id            String       @id @default(cuid()) @map("_id")
+  rideId        String?
+  ride          Ride?        @relation(fields: [rideId], references: [id])
+  reporterId    String
+  reporter      User         @relation("ReportBy", fields: [reporterId], references: [id])
+  againstUserId String?
+  againstUser   User?        @relation("ReportAgainst", fields: [againstUserId], references: [id])
+  category      String
+  text          String
+  status        ReportStatus @default(OPEN)
+  adminNote     String?
+  createdAt     DateTime     @default(now())
+}
+
+model Notification {
+  id        String   @id @default(cuid()) @map("_id")
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rideId    String?
+  ride      Ride?    @relation(fields: [rideId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  body      String
+  url       String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, read])
+}
+
+model Setting {
+  key   String @id @map("_id")
+  value String
+}
+
+model AuditLog {
+  id         String   @id @default(cuid()) @map("_id")
+  adminId    String
+  admin      User     @relation(fields: [adminId], references: [id])
+  action     String
+  targetType String
+  targetId   String?
+  details    String?
+  createdAt  DateTime @default(now())
+}
+
+/// Failed login counter (per account and per IP) to stop password guessing.
+model LoginAttempt {
+  id          String    @id @default(cuid()) @map("_id")
+  key         String    @unique // "id:<email or phone>" or "ip:<address>"
+  count       Int       @default(0)
+  firstAt     DateTime  @default(now())
+  lockedUntil DateTime?
+}
