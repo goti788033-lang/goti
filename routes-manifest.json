@@ -1,0 +1,481 @@
+{
+  "version": 3,
+  "pages404": true,
+  "appType": "app",
+  "caseSensitive": false,
+  "basePath": "",
+  "redirects": [
+    {
+      "source": "/:path+/",
+      "destination": "/:path+",
+      "internal": true,
+      "priority": true,
+      "statusCode": 308,
+      "regex": "^(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))/$"
+    },
+    {
+      "source": "/en",
+      "destination": "/",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/en(?:/)?$"
+    },
+    {
+      "source": "/en/:path*",
+      "destination": "/:path*",
+      "statusCode": 308,
+      "regex": "^(?!/_next)/en(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/:path*",
+      "headers": [
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains; preload"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "geolocation=(self), camera=(self), microphone=(), payment=(), usb=()"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin"
+        }
+      ],
+      "regex": "^(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$"
+    }
+  ],
+  "onMatchHeaders": [],
+  "rewrites": {
+    "beforeFiles": [],
+    "afterFiles": [],
+    "fallback": []
+  },
+  "dynamicRoutes": [
+    {
+      "page": "/admin/bookings/[id]",
+      "regex": "^/admin/bookings/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/admin/bookings/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/admin/rides/[id]",
+      "regex": "^/admin/rides/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/admin/rides/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/admin/users/[id]",
+      "regex": "^/admin/users/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/admin/users/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/admin/verification/[id]",
+      "regex": "^/admin/verification/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/admin/verification/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/admin/export/[kind]",
+      "regex": "^/api/admin/export/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPkind": "nxtPkind"
+      },
+      "namedRegex": "^/api/admin/export/(?<nxtPkind>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/files/[...path]",
+      "regex": "^/api/files/(.+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPpath": "nxtPpath"
+      },
+      "namedRegex": "^/api/files/(?<nxtPpath>.+?)(?:/)?$"
+    },
+    {
+      "page": "/api/rides/[id]",
+      "regex": "^/api/rides/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/rides/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/rides/[id]/receipt",
+      "regex": "^/api/rides/([^/]+?)/receipt(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/rides/(?<nxtPid>[^/]+?)/receipt(?:/)?$"
+    },
+    {
+      "page": "/driver/ride/[id]",
+      "regex": "^/driver/ride/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/driver/ride/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/ride/[id]",
+      "regex": "^/ride/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/ride/(?<nxtPid>[^/]+?)(?:/)?$"
+    }
+  ],
+  "staticRoutes": [
+    {
+      "page": "/",
+      "regex": "^/(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/(?:/)?$"
+    },
+    {
+      "page": "/_global-error",
+      "regex": "^/_global\\-error(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_global\\-error(?:/)?$"
+    },
+    {
+      "page": "/_not-found",
+      "regex": "^/_not\\-found(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_not\\-found(?:/)?$"
+    },
+    {
+      "page": "/about",
+      "regex": "^/about(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/about(?:/)?$"
+    },
+    {
+      "page": "/admin",
+      "regex": "^/admin(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin(?:/)?$"
+    },
+    {
+      "page": "/admin/active-drivers",
+      "regex": "^/admin/active\\-drivers(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/active\\-drivers(?:/)?$"
+    },
+    {
+      "page": "/admin/admins",
+      "regex": "^/admin/admins(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/admins(?:/)?$"
+    },
+    {
+      "page": "/admin/audit",
+      "regex": "^/admin/audit(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/audit(?:/)?$"
+    },
+    {
+      "page": "/admin/bookings",
+      "regex": "^/admin/bookings(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/bookings(?:/)?$"
+    },
+    {
+      "page": "/admin/broadcast",
+      "regex": "^/admin/broadcast(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/broadcast(?:/)?$"
+    },
+    {
+      "page": "/admin/catalog",
+      "regex": "^/admin/catalog(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/catalog(?:/)?$"
+    },
+    {
+      "page": "/admin/dispatch",
+      "regex": "^/admin/dispatch(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/dispatch(?:/)?$"
+    },
+    {
+      "page": "/admin/fares",
+      "regex": "^/admin/fares(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/fares(?:/)?$"
+    },
+    {
+      "page": "/admin/hourly",
+      "regex": "^/admin/hourly(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/hourly(?:/)?$"
+    },
+    {
+      "page": "/admin/intercity",
+      "regex": "^/admin/intercity(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/intercity(?:/)?$"
+    },
+    {
+      "page": "/admin/places",
+      "regex": "^/admin/places(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/places(?:/)?$"
+    },
+    {
+      "page": "/admin/reports",
+      "regex": "^/admin/reports(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/reports(?:/)?$"
+    },
+    {
+      "page": "/admin/rides",
+      "regex": "^/admin/rides(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/rides(?:/)?$"
+    },
+    {
+      "page": "/admin/riyadh",
+      "regex": "^/admin/riyadh(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/riyadh(?:/)?$"
+    },
+    {
+      "page": "/admin/users",
+      "regex": "^/admin/users(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/users(?:/)?$"
+    },
+    {
+      "page": "/admin/verification",
+      "regex": "^/admin/verification(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/verification(?:/)?$"
+    },
+    {
+      "page": "/api/driver/feed",
+      "regex": "^/api/driver/feed(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/driver/feed(?:/)?$"
+    },
+    {
+      "page": "/api/fare/quote",
+      "regex": "^/api/fare/quote(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/fare/quote(?:/)?$"
+    },
+    {
+      "page": "/api/notifications",
+      "regex": "^/api/notifications(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/notifications(?:/)?$"
+    },
+    {
+      "page": "/api/places",
+      "regex": "^/api/places(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/places(?:/)?$"
+    },
+    {
+      "page": "/api/route",
+      "regex": "^/api/route(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/route(?:/)?$"
+    },
+    {
+      "page": "/api/route/nearest",
+      "regex": "^/api/route/nearest(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/route/nearest(?:/)?$"
+    },
+    {
+      "page": "/auth/sync",
+      "regex": "^/auth/sync(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/auth/sync(?:/)?$"
+    },
+    {
+      "page": "/driver",
+      "regex": "^/driver(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/driver(?:/)?$"
+    },
+    {
+      "page": "/driver/earnings",
+      "regex": "^/driver/earnings(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/driver/earnings(?:/)?$"
+    },
+    {
+      "page": "/driver/history",
+      "regex": "^/driver/history(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/driver/history(?:/)?$"
+    },
+    {
+      "page": "/driver/onboarding",
+      "regex": "^/driver/onboarding(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/driver/onboarding(?:/)?$"
+    },
+    {
+      "page": "/driver/pending",
+      "regex": "^/driver/pending(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/driver/pending(?:/)?$"
+    },
+    {
+      "page": "/driver/profile",
+      "regex": "^/driver/profile(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/driver/profile(?:/)?$"
+    },
+    {
+      "page": "/driver/profile/edit",
+      "regex": "^/driver/profile/edit(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/driver/profile/edit(?:/)?$"
+    },
+    {
+      "page": "/driver/routes",
+      "regex": "^/driver/routes(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/driver/routes(?:/)?$"
+    },
+    {
+      "page": "/forgot-password",
+      "regex": "^/forgot\\-password(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/forgot\\-password(?:/)?$"
+    },
+    {
+      "page": "/join/driver",
+      "regex": "^/join/driver(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/join/driver(?:/)?$"
+    },
+    {
+      "page": "/join/passenger",
+      "regex": "^/join/passenger(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/join/passenger(?:/)?$"
+    },
+    {
+      "page": "/login",
+      "regex": "^/login(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/login(?:/)?$"
+    },
+    {
+      "page": "/onboarding",
+      "regex": "^/onboarding(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/onboarding(?:/)?$"
+    },
+    {
+      "page": "/privacy",
+      "regex": "^/privacy(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/privacy(?:/)?$"
+    },
+    {
+      "page": "/profile",
+      "regex": "^/profile(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/profile(?:/)?$"
+    },
+    {
+      "page": "/ride",
+      "regex": "^/ride(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/ride(?:/)?$"
+    },
+    {
+      "page": "/ride/book",
+      "regex": "^/ride/book(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/ride/book(?:/)?$"
+    },
+    {
+      "page": "/ride/book/district",
+      "regex": "^/ride/book/district(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/ride/book/district(?:/)?$"
+    },
+    {
+      "page": "/ride/book/hourly",
+      "regex": "^/ride/book/hourly(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/ride/book/hourly(?:/)?$"
+    },
+    {
+      "page": "/ride/history",
+      "regex": "^/ride/history(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/ride/history(?:/)?$"
+    },
+    {
+      "page": "/ride/places",
+      "regex": "^/ride/places(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/ride/places(?:/)?$"
+    },
+    {
+      "page": "/support",
+      "regex": "^/support(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/support(?:/)?$"
+    },
+    {
+      "page": "/terms",
+      "regex": "^/terms(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/terms(?:/)?$"
+    },
+    {
+      "page": "/welcome",
+      "regex": "^/welcome(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/welcome(?:/)?$"
+    }
+  ],
+  "dataRoutes": [],
+  "rsc": {
+    "header": "rsc",
+    "varyHeader": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+    "prefetchHeader": "next-router-prefetch",
+    "didPostponeHeader": "x-nextjs-postponed",
+    "contentTypeHeader": "text/x-component",
+    "suffix": ".rsc",
+    "prefetchSegmentHeader": "next-router-segment-prefetch",
+    "prefetchSegmentSuffix": ".segment.rsc",
+    "prefetchSegmentDirSuffix": ".segments",
+    "clientParamParsing": false,
+    "dynamicRSCPrerender": false
+  },
+  "rewriteHeaders": {
+    "pathHeader": "x-nextjs-rewritten-path",
+    "queryHeader": "x-nextjs-rewritten-query"
+  }
+}
