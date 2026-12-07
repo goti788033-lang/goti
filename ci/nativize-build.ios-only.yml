@@ -1,0 +1,53 @@
+name: Nativize Build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  android:
+    name: Android (.apk + .aab)
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install deps + build web
+        run: |
+          npm ci --legacy-peer-deps || npm install --legacy-peer-deps
+          npm install --no-save --legacy-peer-deps typescript @capacitor/core@^8 @capacitor/cli@^8 @capacitor/android@^8 @capacitor/splash-screen@^8
+          npm run build
+          test -f dist/index.html
+          bash ./nativize-inject.sh
+
+  ios:
+    name: iOS (compile, unsigned)
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install deps + build web
+        run: |
+          npm ci --legacy-peer-deps || npm install --legacy-peer-deps
+          npm install --no-save --legacy-peer-deps typescript @capacitor/core@^8 @capacitor/cli@^8 @capacitor/ios@^8 @capacitor/splash-screen@^8
+          npm run build
+          test -f dist/index.html
+          bash ./nativize-inject.sh
+      - name: Add iOS platform + sync
+        env:
+          LANG: en_US.UTF-8
+          LC_ALL: en_US.UTF-8
+        run: |
+          if [ ! -f ios/App/App.xcodeproj/project.pbxproj ] && [ ! -f ios/App/Podfile ]; then
+            rm -rf ios
+            npx cap add ios
+          fi
+          npx cap sync ios
+          bash ./nativize-permissions.sh
