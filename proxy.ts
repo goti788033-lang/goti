@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE, homeFor, needsRefresh, ruleFor, sessionCookieOptions, signSession, verifySession, type VerifiedSession } from "@/lib/session";
+import { SESSION_COOKIE, homeFor, needsRefresh, ruleFor, sessionCookieOptions, signSession, verifySession, type VerifiedSession } from "./lib/session";
 
 // The proxy only reads the signed cookie (no database). Whether the account still exists, is active and has the
 // role in the cookie is checked by the pages (requireUser / getUser) and fixed at /auth/sync.
