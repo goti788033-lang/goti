@@ -11,6 +11,9 @@ const SECURITY_HEADERS = [
 ];
 
 const nextConfig: NextConfig = {
+  // Required for Capacitor: produce static web assets in dist/.
+  output: "export",
+  distDir: "dist",
   poweredByHeader: false,
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
