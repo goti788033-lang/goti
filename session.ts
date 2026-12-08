@@ -12,25 +12,27 @@ export type SessionPayload = { sub: string; role: Role };
 export type VerifiedSession = SessionPayload & { iat: number };
 
 /**
- * Session signing key. Uses AUTH_SECRET when it is set to a strong value (generate one with:
- * openssl rand -base64 48). Otherwise it is derived from DATABASE_URL, which is already secret and always
- * set, so the site works without extra setup. Never fall back to a value written in the code: anyone who
- * reads it could forge an admin session. Note: changing the DB password then logs everyone out once.
+ * Production must use a dedicated signing secret. Never derive the signing key from DATABASE_URL:
+ * database credential rotation should not silently control the authentication trust root.
  */
 let cachedKey: Promise<Uint8Array> | null = null;
 const key = () => (cachedKey ??= deriveKey());
 
 async function deriveKey(): Promise<Uint8Array> {
-  const s = process.env.AUTH_SECRET ?? "";
-  if (s.length >= 32 && !/change|secret|example/i.test(s)) return new TextEncoder().encode(s);
+  const secret = process.env.AUTH_SECRET ?? "";
+  if (secret.length >= 32 && !/change|secret|example/i.test(secret)) {
+    return new TextEncoder().encode(secret);
+  }
 
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("Production requires a strong AUTH_SECRET (at least 32 characters). Generate one with: openssl rand -base64 48");
+  }
+
+  // Local-only fallback; never accepted in production.
   const db = process.env.DATABASE_URL ?? "";
   if (db) {
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`otg-session-key:${db}`));
     return new Uint8Array(digest);
-  }
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("Server is missing DATABASE_URL / AUTH_SECRET.");
   }
   return new TextEncoder().encode("dev-only-secret-not-for-production");
 }

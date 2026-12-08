@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
-// Security headers on every response. Location is allowed only for this site (booking "use my current location").
+// This application uses server components, server actions and database-backed routes.
+// Do not enable `output: "export"`: static export strips out the runtime those features need.
 const SECURITY_HEADERS = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -11,9 +12,6 @@ const SECURITY_HEADERS = [
 ];
 
 const nextConfig: NextConfig = {
-  // Required for Capacitor: produce static web assets in dist/.
-  output: "export",
-  distDir: "dist",
   poweredByHeader: false,
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
@@ -27,7 +25,7 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     serverActions: {
-      // driver documents are uploaded one image at a time (resized client-side)
+      // Driver documents are uploaded one image at a time (resized client-side).
       bodySizeLimit: "6mb",
     },
   },

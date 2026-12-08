@@ -1,11 +1,6 @@
-import "server-only";
-import { db } from "@/lib/db";
-import { ksaClock, inTimeWindow } from "@/lib/geo";
-import type { CategoryRates, FareRates, IntercityRates, IntercityTier } from "@/lib/fare";
-
 export const DEFAULT_SETTINGS = {
   minLeadMin: 120, // other trips inside one city: at least this many minutes before pickup
-  intercityMinLeadMin: 1440, // city to city: at least 1 day before pickup
+  intercityMinLeadMin: 720, // city to city: at least 12 hours before pickup
   riyadhMinLeadMin: 120, // inside Riyadh: at least 2 hours before pickup
   hourlyEnabled: 1, // 1 = passengers can book a chauffeur by the hour; 0 = hourly booking is switched off
   hourlyMinLeadMin: 120, // hourly chauffeur: at least 2 hours before pickup
@@ -72,61 +67,47 @@ export function ratesOf(cfg: Awaited<ReturnType<typeof getFareConfig>>): FareRat
   };
 }
 
-/**
- * In-city price list per car type for a city: the city's own row, else the default row, else today's
- * general rates × the car-type multiplier (so a new car type still has a price).
- */
-export async function getCategoryRates(cityId: string | null): Promise<Map<string, CategoryRates>> {
-  const [cats, rows, cfg] = await Promise.all([
+/** Per-category city prices, falling back to the city-wide fare config. */
+export async function getCategoryRates(cityId: string): Promise<Map<string, CategoryRates>> {
+  const [categories, cityRows, globalRows, cfg] = await Promise.all([
     db.carCategory.findMany({ where: { enabled: true }, orderBy: { sort: "asc" } }),
-    db.categoryFare.findMany({ where: { OR: [{ cityId: null }, ...(cityId ? [{ cityId }] : [])] } }),
-    cityId ? getFareConfig(cityId) : db.fareConfig.findFirst({ where: { cityId: null } }).then((g) => g ?? db.fareConfig.create({ data: {} })),
+    db.categoryFare.findMany({ where: { cityId } }),
+    db.categoryFare.findMany({ where: { cityId: null } }),
+    getFareConfig(cityId),
   ]);
+  const rows = new Map<string, (typeof cityRows)[number]>();
+  for (const row of globalRows) rows.set(row.categoryId, row);
+  for (const row of cityRows) rows.set(row.categoryId, row);
+
   const out = new Map<string, CategoryRates>();
-  for (const c of cats) {
-    const row = rows.find((r) => r.categoryId === c.id && r.cityId === cityId) ?? rows.find((r) => r.categoryId === c.id && r.cityId === null);
-    out.set(
-      c.id,
-      row
-        ? { minFare: row.minFare, base: row.base, perKm: row.perKm, waitPerMin: row.waitPerMin, trafficPerMin: row.trafficPerMin }
-        : { minFare: cfg.minFare, base: cfg.base * c.multiplier, perKm: cfg.perKm * c.multiplier, waitPerMin: cfg.perBreakMin * c.multiplier, trafficPerMin: 0.5 * c.multiplier },
-    );
+  for (const category of categories) {
+    const row = rows.get(category.id);
+    out.set(category.id, row
+      ? { minFare: row.minFare, base: row.base, perKm: row.perKm, waitPerMin: row.waitPerMin, trafficPerMin: row.trafficPerMin }
+      : { minFare: cfg.minFare, base: cfg.base, perKm: cfg.perKm * category.multiplier, waitPerMin: cfg.perBreakMin, trafficPerMin: cfg.perBreakMin });
   }
   return out;
 }
 
-export function parseTiers(json: string): IntercityTier[] {
-  try {
-    const t = JSON.parse(json) as IntercityTier[];
-    return Array.isArray(t) && t.length ? t.filter((x) => Number.isFinite(x.perKm)) : [{ upToKm: null, perKm: 1.5 }];
-  } catch {
-    return [{ upToKm: null, perKm: 1.5 }];
-  }
-}
-
-/** City-to-city price list (one row for the whole country). */
+/** City-to-city rates. */
 export async function getIntercityRates(): Promise<IntercityRates> {
-  const row = (await db.intercityFare.findFirst()) ?? (await db.intercityFare.create({ data: {} }));
-  return { base: row.base, minFare: row.minFare, waitPerMin: row.waitPerMin, tiers: parseTiers(row.tiers) };
+  const row = await db.intercityFare.findFirst();
+  if (!row) return { base: 30, minFare: 100, waitPerMin: 0.5, tiers: [{ upToKm: 100, perKm: 1.8 }, { upToKm: 300, perKm: 1.5 }, { upToKm: null, perKm: 1.2 }] };
+  let tiers: IntercityTier[] = [];
+  try {
+    tiers = JSON.parse(row.tiers) as IntercityTier[];
+  } catch {
+    // Keep a valid fallback if old or malformed settings are present.
+  }
+  return { base: row.base, minFare: row.minFare, waitPerMin: row.waitPerMin, tiers: tiers.length ? tiers : [{ upToKm: null, perKm: 1.5 }] };
 }
 
-/** Traffic multiplier for a city at a time: highest matching peak window, or manual "high traffic". */
+/** Peak traffic multiplier active at a given instant in Riyadh time. */
 export async function getTraffic(cityId: string, at: Date) {
-  const cfg = await getFareConfig(cityId);
   const windows = await db.trafficWindow.findMany({ where: { cityId } });
   const { day, hhmm } = ksaClock(at);
-  let mult = 1;
-  let label: string | null = null;
-  for (const w of windows) {
-    const days: number[] = JSON.parse(w.days);
-    if (days.includes(day) && inTimeWindow(hhmm, w.start, w.end) && w.multiplier > mult) {
-      mult = w.multiplier;
-      label = `${w.label} (${w.start}–${w.end})`;
-    }
-  }
-  if (cfg.highTrafficNow && cfg.highTrafficMult > mult) {
-    mult = cfg.highTrafficMult;
-    label = "High traffic now";
-  }
-  return { mult, label };
+  const active = windows.filter((w) => parseJSON<number[]>(w.days, []).includes(day) && inTimeWindow(hhmm, w.start, w.end));
+  return active.sort((a, b) => b.multiplier - a.multiplier)[0]
+    ? { mult: active[0].multiplier, label: active[0].label }
+    : { mult: 1, label: null };
 }
